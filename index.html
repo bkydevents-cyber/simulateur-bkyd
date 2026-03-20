@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BKYD — Simulateur de Devis 2026</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --anthracite: #1C1C1E;
+      --creme:      #F4F1EC;
+      --white:      #FFFFFF;
+      --cuivre:     #C58C6D;
+      --cuivre-lt:  #D4A574;
+      --gris-txt:   #6E6E73;
+      --gris-clair: #E8E6E3;
+      --gris-bg:    #F7F5F2;
+      --red:        #C0392B;
+      --H: 'Cormorant Garamond', serif;
+      --B: 'Montserrat', sans-serif;
+    }
+
+    html { font-size: 14px; -webkit-font-smoothing: antialiased; }
+    body { font-family: var(--B); color: var(--anthracite); background: var(--gris-bg); min-height: 100vh; }
+
+    /* HEADER */
+    .app-header {
+      position: sticky; top: 0; z-index: 200;
+      background: var(--anthracite);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px;
+      border-bottom: 2px solid var(--cuivre);
+    }
+    .app-header__brand {
+      font-family: var(--H); font-size: 1.9rem; font-weight: 400;
+      letter-spacing: 0.1em; color: var(--white); line-height: 1;
+    }
+    .app-header__sub {
+      font-size: 0.6rem; font-weight: 500; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--cuivre); margin-top: 3px;
+    }
+    .app-header__badge {
+      font-size: 0.58rem; font-weight: 600; letter-spacing: 0.16em;
+      text-transform: uppercase; background: var(--cuivre);
+      color: var(--anthracite); padding: 4px 10px;
+    }
+
+    /* LAYOUT */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      min-height: calc(100vh - 65px);
+    }
+
+    /* LEFT MODULES */
+    .modules { padding: 20px 20px 48px; }
+
+    .msec { background: var(--white); border: 1px solid var(--gris-clair); margin-bottom: 10px; }
+    .msec__head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; cursor: pointer; user-select: none; transition: background 0.15s;
+    }
+    .msec__head:hover { background: var(--gris-bg); }
+    .msec__left { display: flex; align-items: center; gap: 12px; }
+    .msec__num {
+      font-size: 0.56rem; font-weight: 600; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--cuivre); min-width: 30px;
+    }
+    .msec__title { font-family: var(--H); font-size: 1.05rem; font-weight: 500; color: var(--anthracite); }
+    .msec__count {
+      font-size: 0.58rem; font-weight: 600; background: var(--cuivre);
+      color: var(--white); padding: 2px 7px; display: none;
+    }
+    .msec__chevron { font-size: 0.65rem; color: var(--gris-txt); transition: transform 0.2s; }
+    .msec--open .msec__chevron { transform: rotate(180deg); }
+    .msec__body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--gris-clair); }
+    .msec--open .msec__body { display: block; }
+
+    /* Item table */
+    .item-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .item-table thead th {
+      font-size: 0.56rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--gris-txt); padding: 8px 0 6px; text-align: left; border-bottom: 1px solid var(--gris-clair);
+    }
+    .item-table thead th.th-r { text-align: right; }
+    .item-table thead th.th-c { text-align: center; }
+    .item-table tbody tr { border-bottom: 1px solid rgba(232,230,227,0.5); }
+    .item-table tbody tr:last-child { border-bottom: none; }
+    .item-table tbody td { padding: 9px 0; vertical-align: middle; }
+    .td-iname { font-size: 0.78rem; font-weight: 400; color: var(--anthracite); }
+    .td-idesc { font-size: 0.62rem; font-weight: 300; color: var(--gris-txt); margin-top: 2px; }
+    .td-price { text-align: center; padding: 0 12px; }
+    .p-base { font-family: var(--H); font-size: 0.92rem; color: var(--gris-txt); display: block; }
+    .p-range { font-size: 0.6rem; color: var(--gris-txt); opacity: 0.7; display: block; }
+    .p-units { font-size: 0.58rem; color: var(--cuivre); opacity: 0.85; display: block; }
+    .td-qty { text-align: right; }
+
+    /* Qty control */
+    .qty { display: inline-flex; align-items: center; gap: 5px; }
+    .qty__btn {
+      width: 24px; height: 24px; background: var(--gris-bg); border: 1px solid var(--gris-clair);
+      cursor: pointer; font-size: 1rem; color: var(--anthracite);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.1s; user-select: none;
+    }
+    .qty__btn:hover  { background: var(--gris-clair); }
+    .qty__btn:active { background: var(--cuivre); color: var(--white); }
+    .qty__val {
+      font-family: var(--B); font-size: 0.8rem; font-weight: 500;
+      min-width: 20px; text-align: center; color: var(--anthracite);
+    }
+    .qty__val--on { color: var(--cuivre); font-weight: 600; }
+
+    .sec-note { font-size: 0.62rem; color: var(--gris-txt); font-style: italic; margin-top: 10px; line-height: 1.5; }
+
+    /* MURS CONFIG */
+    .murs-cfg { background: var(--gris-bg); padding: 14px; margin: 14px 0 6px; }
+    .murs-cfg__title {
+      font-size: 0.58rem; font-weight: 600; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--cuivre); margin-bottom: 10px;
+    }
+    .murs-cfg__row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .murs-cfg__field { display: flex; flex-direction: column; gap: 4px; }
+    .murs-cfg__label {
+      font-size: 0.58rem; font-weight: 500; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--gris-txt);
+    }
+    .murs-cfg__select, .murs-cfg__num {
+      font-family: var(--B); font-size: 0.75rem; font-weight: 400; color: var(--anthracite);
+      background: var(--white); border: 1px solid var(--gris-clair);
+      padding: 7px 10px; outline: none; cursor: pointer;
+    }
+    .murs-cfg__select:focus, .murs-cfg__num:focus { border-color: var(--cuivre); }
+    .murs-cfg__num { width: 56px; }
+    .shelf-btns { display: flex; }
+    .shelf-btn {
+      font-family: var(--B); font-size: 0.68rem; font-weight: 500;
+      padding: 7px 11px; border: 1px solid var(--gris-clair);
+      background: var(--white); cursor: pointer; color: var(--gris-txt); transition: all 0.15s;
+    }
+    .shelf-btn:first-child { border-right: none; }
+    .shelf-btn--on { background: var(--cuivre); color: var(--white); border-color: var(--cuivre); }
+    .murs-preview {
+      background: var(--white); border: 1px solid var(--cuivre);
+      padding: 7px 12px; font-family: var(--H); font-size: 0.92rem;
+      color: var(--cuivre); align-self: flex-end; white-space: nowrap; min-width: 80px; text-align: center;
+    }
+    .btn-add-panel {
+      font-family: var(--B); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 8px 14px; background: var(--anthracite);
+      color: var(--white); border: none; cursor: pointer; align-self: flex-end; transition: opacity 0.15s;
+    }
+    .btn-add-panel:hover { opacity: 0.8; }
+    .murs-list { margin-top: 12px; }
+    .mur-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 10px; background: var(--white);
+      border: 1px solid var(--gris-clair); margin-bottom: 5px;
+    }
+    .mur-row__info { flex: 1; }
+    .mur-row__name { font-size: 0.74rem; font-weight: 400; }
+    .mur-row__detail { font-size: 0.62rem; color: var(--gris-txt); margin-top: 1px; }
+    .mur-row__price { font-family: var(--H); font-size: 0.9rem; white-space: nowrap; }
+    .mur-row__del {
+      background: none; border: none; cursor: pointer; color: var(--gris-txt);
+      font-size: 1.1rem; padding: 0 0 0 6px; opacity: 0.4; transition: opacity 0.15s;
+    }
+    .mur-row__del:hover { opacity: 1; color: var(--red); }
+
+    /* TENTES */
+    .tent-bases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .tent-card {
+      padding: 12px 14px; border: 2px solid var(--gris-clair);
+      cursor: pointer; transition: border-color 0.15s; text-align: center; background: var(--white);
+    }
+    .tent-card:hover { border-color: var(--cuivre-lt); }
+    .tent-card--sel { border-color: var(--cuivre); background: rgba(197,140,109,0.06); }
+    .tent-card__size {
+      font-size: 0.6rem; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--cuivre); margin-bottom: 5px;
+    }
+    .tent-card__price { font-family: var(--H); font-size: 1.1rem; font-weight: 400; color: var(--anthracite); }
+    .tent-grp-label {
+      font-size: 0.58rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--gris-txt); margin: 12px 0 6px; display: block;
+    }
+    .tent-addon-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 0; border-bottom: 1px solid rgba(232,230,227,0.4);
+    }
+
+    /* RIGHT RECAP */
+    .recap {
+      background: var(--white); border-left: 1px solid var(--gris-clair);
+      position: sticky; top: 65px; height: calc(100vh - 65px);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .recap__top {
+      padding: 16px 18px 12px; border-bottom: 1px solid var(--gris-clair);
+      background: var(--creme); flex-shrink: 0;
+    }
+    .recap__heading { font-family: var(--H); font-size: 1.1rem; font-weight: 400; color: var(--anthracite); margin-bottom: 10px; }
+    .recap__fields { display: flex; gap: 8px; }
+    .recap__input {
+      font-family: var(--B); font-size: 0.7rem; font-weight: 300; color: var(--anthracite);
+      border: 1px solid var(--gris-clair); background: var(--white); padding: 6px 9px; outline: none; flex: 1;
+    }
+    .recap__input:focus { border-color: var(--cuivre); }
+    .recap__list { flex: 1; overflow-y: auto; padding: 14px 18px; }
+    .recap__empty {
+      text-align: center; padding: 32px 16px; color: var(--gris-txt);
+      font-size: 0.7rem; font-weight: 300; line-height: 1.8; font-style: italic;
+    }
+    .recap__sec { margin-bottom: 14px; }
+    .recap__sec-label {
+      font-size: 0.54rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--cuivre); margin-bottom: 5px; padding-bottom: 4px; border-bottom: 1px solid var(--gris-clair);
+    }
+    .recap__line {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 6px; padding: 5px 0; border-bottom: 1px solid rgba(232,230,227,0.4);
+    }
+    .recap__line:last-child { border-bottom: none; }
+    .recap__line-info { flex: 1; }
+    .recap__line-name { font-size: 0.7rem; font-weight: 400; color: var(--anthracite); line-height: 1.4; }
+    .recap__line-qty { font-size: 0.62rem; color: var(--gris-txt); }
+    .recap__line-price { font-family: var(--H); font-size: 0.88rem; white-space: nowrap; color: var(--anthracite); }
+    .recap__line-del {
+      background: none; border: none; cursor: pointer; color: var(--gris-txt);
+      font-size: 0.85rem; padding: 0 0 0 4px; opacity: 0.35; transition: opacity 0.15s; flex-shrink: 0; margin-top: 1px;
+    }
+    .recap__line-del:hover { opacity: 1; color: var(--red); }
+    .recap__totals { flex-shrink: 0; padding: 14px 18px 8px; border-top: 2px solid var(--anthracite); }
+    .recap__tot-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .recap__tot-lbl { font-size: 0.62rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris-txt); }
+    .recap__tot-val { font-family: var(--H); font-size: 0.92rem; color: var(--anthracite); }
+    .recap__grand {
+      background: var(--anthracite); margin: 10px -18px 0;
+      padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .recap__grand-lbl { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cuivre); }
+    .recap__grand-val { font-family: var(--H); font-size: 1.45rem; font-weight: 400; color: var(--white); }
+    .recap__tot-note { font-size: 0.56rem; color: var(--gris-txt); font-style: italic; margin-top: 9px; line-height: 1.5; }
+    .recap__actions { flex-shrink: 0; display: flex; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--gris-clair); }
+    .btn-action {
+      font-family: var(--B); font-size: 0.62rem; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 9px 14px; border: none; cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-action:hover { opacity: 0.75; }
+    .btn-print { background: var(--anthracite); color: var(--white); flex: 1; }
+    .btn-reset { background: var(--gris-clair); color: var(--gris-txt); }
+
+    /* LOGISTIQUE */
+    .log-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(232,230,227,0.4);
+    }
+    .log-label { flex: 1; }
+    .log-input { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: 2px; }
+    .log-num {
+      font-family: var(--B); font-size: 0.75rem; font-weight: 400; color: var(--anthracite);
+      background: var(--white); border: 1px solid var(--gris-clair);
+      padding: 6px 8px; outline: none; width: 62px; text-align: center;
+    }
+    .log-num:focus { border-color: var(--cuivre); }
+    .log-unit { font-size: 0.62rem; font-weight: 500; color: var(--gris-txt); }
+    .log-select {
+      font-family: var(--B); font-size: 0.68rem; font-weight: 400; color: var(--anthracite);
+      background: var(--white); border: 1px solid var(--gris-clair);
+      padding: 6px 8px; outline: none; cursor: pointer; max-width: 196px;
+    }
+    .log-select:focus { border-color: var(--cuivre); }
+    .log-preview {
+      font-family: var(--H); font-size: 0.82rem; color: var(--cuivre);
+      min-width: 58px; text-align: right;
+    }
+    .log-total-row {
+      margin-top: 14px; padding: 10px 14px;
+      background: var(--gris-bg); border: 1px solid var(--gris-clair);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .log-total-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris-txt); }
+    .log-total-val { font-family: var(--H); font-size: 1rem; color: var(--cuivre); }
+
+    /* PRINT */
+    @media print {
+      .modules { display: none !important; }
+      .app-header { position: static; }
+      .app-layout { display: block; }
+      .recap { position: static; height: auto; border: none; }
+      .recap__actions { display: none; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .app-layout { grid-template-columns: 1fr; }
+      .recap { position: static; height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="app-header__brand">BKYD</div>
+    <div class="app-header__sub">Simulateur de Devis · 2026</div>
+  </div>
+  <span class="app-header__badge">Usage interne — Confidentiel</span>
+</header>
+
+<div class="app-layout">
+
+  <div class="modules" id="modulesCol"></div>
+
+  <div class="recap">
+    <div class="recap__top">
+      <p class="recap__heading">Récapitulatif Devis</p>
+      <div class="recap__fields">
+        <input id="f-client" class="recap__input" type="text" placeholder="Client / Événement">
+        <input id="f-date"   class="recap__input" type="text" placeholder="Date" style="max-width:108px;">
+      </div>
+    </div>
+    <div class="recap__list" id="recapList">
+      <p class="recap__empty">Sélectionnez des modules pour composer le devis.</p>
+    </div>
+    <div id="recapTotals" style="display:none;">
+      <div class="recap__totals">
+        <div class="recap__tot-row">
+          <span class="recap__tot-lbl">Total HT</span>
+          <span class="recap__tot-val" id="valHT"></span>
+        </div>
+        <div class="recap__tot-row">
+          <span class="recap__tot-lbl">TVA 20 %</span>
+          <span class="recap__tot-val" id="valTVA"></span>
+        </div>
+        <div class="recap__grand">
+          <span class="recap__grand-lbl">Total TTC</span>
+          <span class="recap__grand-val" id="valTTC"></span>
+        </div>
+        <p class="recap__tot-note">MODULAB V3.0 \u00b7 Prix HT nus \u00b7 1\u202fU = 500\u202f\u20ac\u202fHT \u00b7 Options en suppl\u00e9ment \u00b7 R\u00e9vision annuelle 2026</p>
+      </div>
+    </div>
+    <div class="recap__actions">
+      <button class="btn-action btn-print" id="btnPrint">Imprimer</button>
+      <button class="btn-action btn-reset" id="btnReset">Réinitialiser</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CATALOGUE DATA  (all trusted internal data, no user input)
+   ============================================================ */
+
+// MODULAB V3.0 — 1 U = 500 € HT
+// b = MUR-P (murs plats sans étagères), s = MUR-ET (murs avec étagères), ub/us = unités
+const MURS_PRICES = {
+  60:  { 180: { b: 200, s: 265, ub: 0.40, us: 0.53 }, 210: { b: 240, s: 305, ub: 0.48, us: 0.61 }, 240: { b: 280, s: 345, ub: 0.56, us: 0.69 } },
+  90:  { 180: { b: 240, s: 305, ub: 0.48, us: 0.61 }, 210: { b: 280, s: 345, ub: 0.56, us: 0.69 }, 240: { b: 320, s: 385, ub: 0.64, us: 0.77 } },
+  120: { 180: { b: 280, s: 345, ub: 0.56, us: 0.69 }, 210: { b: 320, s: 385, ub: 0.64, us: 0.77 }, 240: { b: 380, s: 445, ub: 0.76, us: 0.89 } },
+  180: { 180: { b: 420, s: 485, ub: 0.84, us: 0.97 }, 210: { b: 460, s: 525, ub: 0.92, us: 1.05 }, 240: { b: 500, s: 565, ub: 1.00, us: 1.13 } },
+};
+
+const SECTIONS = [
+  // 02 — Murs avec niches (panneaux 3D, profondeur 30–120 cm, H 240 cm fixe)
+  { id:'niches', num:'02', title:'Murs avec niches',
+    note:'Panneaux 3D avec niches int\u00e9gr\u00e9es · Profondeur 30\u2013120 cm · H 240 cm · Option \u00e9tag\u00e8res +100\u202f\u20ac/module',
+    items:[
+      {id:'mn_90', name:'MUR-N-90',  desc:'L 90 cm \u00b7 H 240 cm \u00b7 profondeur modulable',  price:500,  units:'1,0\u202fu.'},
+      {id:'mn_120',name:'MUR-N-120', desc:'L 120 cm \u00b7 H 240 cm \u00b7 profondeur modulable', price:650,  units:'1,3\u202fu.'},
+      {id:'mn_240',name:'MUR-N-240', desc:'L 240 cm \u00b7 H 240 cm \u00b7 profondeur modulable', price:950,  units:'1,9\u202fu.'},
+    ]},
+  // 01 — Arches & Portiques
+  { id:'arches', num:'01', title:'Arches & Portiques',
+    note:'Largeurs disponibles : 90 / 120 / 180 cm \u00b7 Portiques L 240 cm \u00b7 H 300 cm \u00b7 Montage 45\u201360 min',
+    items:[
+      {id:'ar_s180',name:'Arche simple H 180',      desc:'ARCH-S-180 \u00b7 Autoportante',             price:390,  units:'0,78\u202fu.'},
+      {id:'ar_s210',name:'Arche simple H 210',      desc:'ARCH-S-210 \u00b7 Autoportante',             price:420,  units:'0,84\u202fu.'},
+      {id:'ar_s240',name:'Arche simple H 240',      desc:'ARCH-S-240 \u00b7 Autoportante',             price:450,  units:'0,9\u202fu.'},
+      {id:'ar_demi',name:'Demi-arche H 180',        desc:'ARCH-DEMI \u00b7 Semi-portique',             price:250,  units:'0,5\u202fu.'},
+      {id:'ar_tun', name:'Arche tunnel H 240',      desc:'ARCH-TUN \u00b7 Passage traversable',        price:650,  units:'1,3\u202fu.'},
+      {id:'ar_p01', name:'Portique coins arrondis', desc:'ARCH-P-01 \u00b7 H 300 \u00b7 D\u00e9gagement ~240 cm', price:900,  units:'1,8\u202fu.'},
+      {id:'ar_p02', name:'Portique carr\u00e9',     desc:'ARCH-P-02 \u00b7 H 300 \u00b7 D\u00e9gagement ~240 cm', price:850,  units:'1,7\u202fu.'},
+      {id:'ar_p03', name:'Portique arche pleine',   desc:'ARCH-P-03 \u00b7 H 300 \u00b7 D\u00e9gagement ~240 cm', price:950,  units:'1,9\u202fu.'},
+    ]},
+  // 05 — Colonnes
+  { id:'colonnes', num:'05', title:'Colonnes',
+    note:'Colonnes d\u00e9coratives modulaires \u00b7 Finitions : peinture mate, enduit pl\u00e2tre, tissu, bois naturel',
+    items:[
+      {id:'col_s30',name:'Colonne simple 30 cm',  desc:'COL-S-30 \u00b7 30 \u00d7 H 90\u2013150 cm',   price:145, units:'0,29\u202fu.'},
+      {id:'col_s45',name:'Colonne simple 45 cm',  desc:'COL-S-45 \u00b7 45 \u00d7 H 120\u2013150 cm',  price:165, units:'0,33\u202fu.'},
+      {id:'col_s60',name:'Colonne simple 60 cm',  desc:'COL-S-60 \u00b7 60 \u00d7 H 120\u2013150 cm',  price:195, units:'0,39\u202fu.'},
+      {id:'col_n30',name:'Colonne niche 30 cm',   desc:'COL-N-30 \u00b7 30 \u00d7 H 90\u2013150 cm',   price:195, units:'0,39\u202fu.'},
+      {id:'col_m60',name:'Colonne monument 60',   desc:'COL-M-60 \u00b7 60 \u00d7 H 180\u2013240 cm',  price:300, units:'0,60\u202fu.'},
+      {id:'col_gd', name:'Colonne cylindre \u00d860', desc:'COL-GD \u00b7 \u00d860 \u00d7 H250 cm \u00b7 lot 6 u.', price:150, units:'0,30\u202fu.'},
+    ]},
+  // 06 — Plinthes & Socles
+  { id:'socles', num:'06', title:'Plinthes & Socles',
+    note:'Cubes, st\u00e8les et cylindres \u00b7 Mise en valeur objets, g\u00e2teaux, compositions florales, signal\u00e9tique',
+    items:[
+      {id:'soc_xs',name:'Socle XS',        desc:'SOC-XS \u00b7 Cube / cylindre XS',    price:75,  units:'0,15\u202fu.'},
+      {id:'soc_s', name:'Socle petit',     desc:'SOC-S \u00b7 Cube / st\u00e8le petit', price:145, units:'0,29\u202fu.'},
+      {id:'soc_m', name:'Socle moyen',     desc:'SOC-M \u00b7 Cube / st\u00e8le moyen', price:145, units:'0,29\u202fu.'},
+      {id:'soc_l', name:'Socle grand',     desc:'SOC-L \u00b7 St\u00e8le grande',       price:195, units:'0,39\u202fu.'},
+      {id:'soc_xl',name:'Socle tr\u00e8s grand', desc:'SOC-XL \u00b7 St\u00e8le extra large', price:195, units:'0,39\u202fu.'},
+      {id:'plt_p', name:'Plinthe basse',   desc:'PLT-P \u00b7 30\u00d730 cm',           price:75,  units:'0,15\u202fu.'},
+      {id:'plt_m', name:'Plinthe moyenne', desc:'PLT-M \u00b7 60\u00d760 cm',           price:145, units:'0,29\u202fu.'},
+      {id:'plt_g', name:'Plinthe grande',  desc:'PLT-G \u00b7 60\u00d790 cm',           price:195, units:'0,39\u202fu.'},
+    ]},
+  // 07 — Panneaux d'accueil
+  { id:'panneaux', num:'07', title:"Panneaux d'accueil",
+    note:'Signal\u00e9tique \u00e9v\u00e9nementielle \u00b7 Compatible socles SOC et plinthes PLT \u00b7 Personnalisation texte / logo disponible',
+    items:[
+      {id:'pan_as',name:'Panneau accueil S', desc:'PAN-ACC-S \u00b7 60\u00d7120 cm',  price:195, units:'0,39\u202fu.'},
+      {id:'pan_am',name:'Panneau accueil M', desc:'PAN-ACC-M \u00b7 90\u00d7180 cm',  price:295, units:'0,59\u202fu.'},
+      {id:'pan_al',name:'Panneau accueil L', desc:'PAN-ACC-L \u00b7 120\u00d7210 cm', price:330, units:'0,66\u202fu.'},
+      {id:'pan_ds',name:'Directionnel S',    desc:'PAN-DIR-S \u00b7 30\u00d790 cm',   price:145, units:'0,29\u202fu.'},
+      {id:'pan_dm',name:'Directionnel M',    desc:'PAN-DIR-M \u00b7 45\u00d7120 cm',  price:195, units:'0,39\u202fu.'},
+    ]},
+  // 08 — Modules d'accent
+  { id:'accent', num:'08', title:"Modules d'accent",
+    note:'Bacs floraux (prix sans fleurs) \u00b7 Treillis v\u00e9g\u00e9taux extensibles 120\u2013720 cm',
+    items:[
+      {id:'bac_60',  name:'Bac floral 60 cm',   desc:'BAC-60 \u00b7 L60 \u00d7 H30 cm',        price:145, units:'0,29\u202fu.'},
+      {id:'bac_90',  name:'Bac floral 90 cm',   desc:'BAC-90 \u00b7 L90 \u00d7 H30 cm',        price:145, units:'0,29\u202fu.'},
+      {id:'bac_120', name:'Bac floral 120 cm',  desc:'BAC-120 \u00b7 L120 \u00d7 H30 cm',      price:195, units:'0,39\u202fu.'},
+      {id:'bac_240', name:'Bac floral 240 cm',  desc:'BAC-240 \u00b7 L240 \u00d7 H30 cm',      price:195, units:'0,39\u202fu.'},
+      {id:'bac_h60', name:'Bac haut 60 cm',     desc:'BAC-H76-60 \u00b7 L60 \u00d7 H76 cm',   price:195, units:'0,39\u202fu.'},
+      {id:'bac_h120',name:'Bac haut 120 cm',    desc:'BAC-H76-120 \u00b7 L120 \u00d7 H76 cm', price:250, units:'0,50\u202fu.'},
+      {id:'bac_h300',name:'Bac haut 300 cm',    desc:'BAC-H76-300 \u00b7 L300 \u00d7 H76 cm', price:350, units:'0,70\u202fu.'},
+      {id:'trl_120', name:'Treillis 120 cm',    desc:'TRL-120 \u00b7 V\u00e9g\u00e9tal extensible', price:145, units:'0,29\u202fu.'},
+      {id:'trl_240', name:'Treillis 240 cm',    desc:'TRL-240 \u00b7 V\u00e9g\u00e9tal extensible', price:195, units:'0,39\u202fu.'},
+      {id:'trl_360', name:'Treillis 360 cm',    desc:'TRL-360 \u00b7 V\u00e9g\u00e9tal extensible', price:195, units:'0,39\u202fu.'},
+      {id:'trl_top', name:'Treillis Topper',    desc:'TRL-TOPPER \u00b7 Structure horizontale \u00b7 suspensions laiton', price:250, units:'0,50\u202fu.'},
+    ]},
+  // 09 — Bar modulaire (location)
+  { id:'bars', num:'09', title:'Bar modulaire',
+    note:'Location uniquement \u00b7 Manutention et transport en sus \u00b7 Amortissement sur 10+ locations',
+    items:[
+      // — Modules individuels (composition libre pour traiteurs)
+      {id:'mod_60', name:'Module droit 60 cm',    desc:'MOD-60 \u00b7 Droit',                        price:200,  units:'0,4\u202fu.'},
+      {id:'mod_75', name:'Module arrondi 75 cm',  desc:'MOD-75 \u00b7 Arrondi',                      price:200,  units:'0,4\u202fu.'},
+      {id:'mod_90', name:'Module droit 90 cm',    desc:'MOD-90 \u00b7 Droit',                        price:300,  units:'0,6\u202fu.'},
+      {id:'mod_120',name:'Module droit 120 cm',   desc:'MOD-120 \u00b7 Droit',                       price:400,  units:'0,8\u202fu.'},
+      {id:'mod_180',name:'Module droit 180 cm',   desc:'MOD-180 \u00b7 Droit',                       price:600,  units:'1,2\u202fu.'},
+      {id:'ang_d',  name:'Angle droit',           desc:'ANG-D \u00b7 2\u00d775 cm \u00b7 angle 90\u00b0',     price:300,  units:'0,6\u202fu.'},
+      {id:'ang_r',  name:'Angle arrondi',         desc:'ANG-R \u00b7 2\u00d775 cm \u00b7 angle arrondi',      price:400,  units:'0,8\u202fu.'},
+      {id:'mod_u',  name:'Module en U',           desc:'MOD-U \u00b7 Configuration U',               price:600,  units:'1,2\u202fu.'},
+      {id:'mod_o',  name:'Module ovale',          desc:'MOD-O \u00b7 Configuration ovale',           price:800,  units:'1,6\u202fu.'},
+      // — Configurations prix fixes
+      {id:'bar_drt180',name:'Bar droit 180 cm',     desc:'BAR-DRT-180 \u00b7 MOD-180',             price:600,  units:'1,2\u202fu.'},
+      {id:'bar_drt360',name:'Bar droit 360 cm',     desc:'BAR-DRT-360 \u00b7 MOD-180 \u00d7 2',    price:1200, units:'2,4\u202fu.'},
+      {id:'bar_drt540',name:'Bar droit 540 cm',     desc:'BAR-DRT-540 \u00b7 MOD-180 \u00d7 3',    price:1800, units:'3,6\u202fu.'},
+      {id:'bar_r1',    name:'Bar arrondi compact',  desc:'BAR-R-1 \u00b7 MOD-75+MOD-180+MOD-75',  price:1000, units:'2,0\u202fu.'},
+      {id:'bar_r2',    name:'Bar arrondi XL',       desc:'BAR-R-2 \u00b7 4 modules',               price:1600, units:'3,2\u202fu.'},
+      {id:'bar_u1',    name:'Bar en U \u2014 3 c\u00f4t\u00e9s', desc:'BAR-U-1 \u00b7 U+MOD-180+U',          price:1800, units:'3,6\u202fu.'},
+      {id:'bar_u2',    name:'Bar en U \u2014 4 c\u00f4t\u00e9s', desc:'BAR-U-2 \u00b7 U+MOD-180\u00d72+U',   price:2400, units:'4,8\u202fu.'},
+      {id:'bar_u3',    name:'Bar en U \u2014 XL',   desc:'BAR-U-3 \u00b7 U+MOD-180\u00d73+U',    price:3000, units:'6,0\u202fu.'},
+      {id:'bar_ov1',   name:'Bar ovale',            desc:'BAR-OV-1 \u00b7 O+MOD-180+O',           price:2200, units:'4,4\u202fu.'},
+      {id:'bar_ov2',   name:'Bar ovale XL',         desc:'BAR-OV-2 \u00b7 O+MOD-180\u00d72+O',   price:2800, units:'5,6\u202fu.'},
+      {id:'bar_ov3',   name:'Bar ovale XXL',        desc:'BAR-OV-3 \u00b7 O+MOD-180\u00d73+O',   price:3400, units:'6,8\u202fu.'},
+    ]},
+  // BAL — Ballons & Décoration
+  { id:'ballons', num:'BAL', title:'Ballons & D\u00e9coration',
+    note:'\u26a0 Compl\u00e9ment sc\u00e9nographique uniquement \u2014 ne jamais proposer seul en premier niveau',
+    items:[
+      {id:'bl_g1',name:'Guirlande organique 1 m',   desc:'Tarif lin\u00e9aire : 150\u202f\u20ac / ml', price:150, units:'0,4\u202fu.'},
+      {id:'bl_g2',name:'Guirlande organique 2 m',   desc:'', price:280, units:'0,7\u202fu.'},
+      {id:'bl_g3',name:'Guirlande organique 3 m',   desc:'', price:420, units:'1,05\u202fu.'},
+      {id:'bl_g4',name:'Guirlande organique 4 m',   desc:'', price:560, units:'1,4\u202fu.'},
+      {id:'bl_as',name:'Arche ballon simple',        desc:'', price:550, units:'1,4\u202fu.'},
+      {id:'bl_ap',name:'Arche ballon premium dense', desc:'', price:750, units:'1,9\u202fu.'},
+      {id:'bl_ai',name:'Arche ballon int\u00e9gr\u00e9e mur', desc:'', price:900, units:'2,25\u202fu.'},
+      {id:'bl_cs',name:'Colonne ballon simple',      desc:'', price:180, units:'0,45\u202fu.'},
+      {id:'bl_cp',name:'Colonne ballon premium',     desc:'', price:250, units:'0,625\u202fu.'},
+      {id:'bl_ds',name:'Demi-arche simple',          desc:'Semi-portique',     price:450, units:'1,1\u202fu.'},
+      {id:'bl_di',name:'Demi-arche int\u00e9gr\u00e9e', desc:'Ballon + backdrop', price:750, range:'650\u2013850\u202f\u20ac', units:'1,6\u20132,1\u202fu.'},
+    ]},
+  // BUF — Buffets scénographiques
+  { id:'buffets', num:'BUF', title:'Buffets sc\u00e9nographiques',
+    note:'12 modules physiques \u00b7 40+ configurations \u00b7 Options : \u00e9clairage LED, plateaux amovibles, niches d\u00e9coratives',
+    items:[
+      {id:'buf_60_90', name:'Buffet 60\u00d790 cm',   desc:'BUF-60-90',  price:200, units:'0,40\u202fu.'},
+      {id:'buf_60_105',name:'Buffet 60\u00d7105 cm',  desc:'BUF-60-105', price:220, units:'0,44\u202fu.'},
+      {id:'buf_60_120',name:'Buffet 60\u00d7120 cm',  desc:'BUF-60-120', price:240, units:'0,48\u202fu.'},
+      {id:'buf_60_135',name:'Buffet 60\u00d7135 cm',  desc:'BUF-60-135', price:260, units:'0,52\u202fu.'},
+      {id:'buf_90_90', name:'Buffet 90\u00d790 cm',   desc:'BUF-90-90',  price:300, units:'0,60\u202fu.'},
+      {id:'buf_90_105',name:'Buffet 90\u00d7105 cm',  desc:'BUF-90-105', price:320, units:'0,64\u202fu.'},
+      {id:'buf_90_120',name:'Buffet 90\u00d7120 cm',  desc:'BUF-90-120', price:340, units:'0,68\u202fu.'},
+      {id:'buf_90_135',name:'Buffet 90\u00d7135 cm',  desc:'BUF-90-135', price:360, units:'0,72\u202fu.'},
+      {id:'buf_120_90', name:'Buffet 120\u00d790 cm', desc:'BUF-120-90',  price:400, units:'0,80\u202fu.'},
+      {id:'buf_120_105',name:'Buffet 120\u00d7105 cm',desc:'BUF-120-105', price:420, units:'0,84\u202fu.'},
+      {id:'buf_120_120',name:'Buffet 120\u00d7120 cm',desc:'BUF-120-120', price:440, units:'0,88\u202fu.'},
+      {id:'buf_120_135',name:'Buffet 120\u00d7135 cm',desc:'BUF-120-135', price:460, units:'0,92\u202fu.'},
+    ]},
+];
+
+// Tentes supprimées — non incluses dans MODULAB V3.0
+const TENTES_BASE = [];
+const TENTES_ADDONS = [];
+
+const OPTIONS_ITEMS = [
+  {id:'op_acr',name:'Acrylique relief',        desc:'Panneau transparent ou teinté',     price:375, range:'250\u2013500\u202f\u20ac'},
+  {id:'op_let',name:'Lettrage vinyle',          desc:'Impression grand format',           price:120, range:'120\u2013250\u202f\u20ac'},
+  {id:'op_led',name:'Éclairage LED intégré',    desc:'Ruban LED / rétroéclairage niche',  price:325, range:'200\u2013450\u202f\u20ac'},
+  {id:'op_brd',name:'Branding scénographique',  desc:'Drapés · floraux · lettrage',       price:600, range:'300\u2013900\u202f\u20ac'},
+];
+
+const DA_ITEMS = [
+  {id:'da_con',name:'Conception visuelle',           desc:'Brief + moodboard + plan scénographique',               price:400},
+  {id:'da_vis',name:'Visite site préalable',          desc:'Déplacement + rapport technique',                       price:200},
+  {id:'da_cor',name:'Coordination J\u22121 + Jour J', desc:'Présence et supervision complète de l\'installation',   price:600},
+  {id:'da_da', name:'Direction artistique complète',  desc:'3 rendez-vous + coordination + compte-rendu final',     price:1400},
+];
+
+const LOGISTIQUE_HORAIRES = [
+  {value:0,   label:'Horaires standards (inclus)'},
+  {value:200, label:'Décalage modéré \u2014 +200\u202f\u20ac'},
+  {value:350, label:'Horaires atypiques \u2014 +350\u202f\u20ac'},
+  {value:500, label:'Nuit / contrainte forte \u2014 +500\u202f\u20ac'},
+];
+
+const LOGISTIQUE_VEHICULES = [
+  {value:'standard', label:'Standard \u2014 utilitaire (inclus)'},
+  {value:'12m3',     label:'Camion 12\u202fm\u00b3 \u2014 VS'},
+  {value:'20m3',     label:'Camion 20\u202fm\u00b3 \u2014 VSOP'},
+  {value:'2x20m3',   label:'2\u202f\u00d7\u202f20\u202fm\u00b3 \u2014 XO / XXO'},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  mursPanels:   [],    // [{id, width, height, shelf, qty, price}]
+  qty:          {},    // itemId → number
+  selectedTent: null,  // tent id | null
+  logistique:   { vehicule: 'standard', transportKm: 0, installHours: 0, demontageJours: 0, horaires: 0 },
+};
+let mursShelf = false;
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function fmt(n) {
+  return n.toLocaleString('fr-FR') + '\u202f\u20ac';
+}
+
+// HTML-escape a plain string before inserting into DOM via textContent alternative
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function getItem(id) {
+  for (const s of SECTIONS) {
+    const f = s.items.find(i => i.id === id);
+    if (f) return Object.assign({}, f, {section: s});
+  }
+  for (const g of TENTES_ADDONS) {
+    const f = g.items.find(i => i.id === id);
+    if (f) return Object.assign({}, f, {group: g.group});
+  }
+  const daFound = DA_ITEMS.find(i => i.id === id);
+  if (daFound) return Object.assign({}, daFound, {section: {id:'da'}});
+  return OPTIONS_ITEMS.find(i => i.id === id) || null;
+}
+
+function logistiqueTotal() {
+  const lg = state.logistique;
+  let t = 0;
+  const extraKm = Math.max(0, (lg.transportKm || 0) - 50);
+  t += extraKm * 5;               // 2,5 €/km A/R
+  t += (lg.installHours   || 0) * 100;
+  t += (lg.demontageJours || 0) * 200;
+  t += (lg.horaires       || 0);
+  return t;
+}
+
+function totalHT() {
+  let t = 0;
+  for (const p of state.mursPanels) t += p.price * p.qty;
+  for (const [id, qty] of Object.entries(state.qty)) {
+    if (qty > 0) { const it = getItem(id); if (it) t += it.price * qty; }
+  }
+  if (state.selectedTent) {
+    const tent = TENTES_BASE.find(tt => tt.id === state.selectedTent);
+    if (tent) t += tent.price;
+  }
+  t += logistiqueTotal();
+  return t;
+}
+
+/* DOM helper: create element with optional class and text content */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/* ============================================================
+   BUILD MODULES COLUMN
+   ============================================================ */
+function renderModules() {
+  const col = document.getElementById('modulesCol');
+  col.textContent = ''; // clear safely
+  col.appendChild(buildMursSection());
+  for (const sec of SECTIONS) col.appendChild(buildStdSection(sec));
+  col.appendChild(buildOptionsSection());
+  col.appendChild(buildDASection());
+  col.appendChild(buildLogistiqueSection());
+}
+
+/* ---- Section wrapper helper ---- */
+function makeSection(id, numText, titleText) {
+  const wrap = el('div', 'msec');
+  wrap.id = 'sec-' + id;
+
+  const head = el('div', 'msec__head');
+  head.addEventListener('click', () => toggleSec('sec-' + id));
+
+  const left = el('div', 'msec__left');
+  left.appendChild(el('span', 'msec__num', numText));
+  left.appendChild(el('span', 'msec__title', titleText));
+
+  const right = el('div');
+  right.style.cssText = 'display:flex;align-items:center;gap:10px;';
+  const badge = el('span', 'msec__count');
+  badge.id = 'count-' + id;
+  const chev = el('span', 'msec__chevron', '\u25bc'); // ▼
+  right.appendChild(badge);
+  right.appendChild(chev);
+
+  head.appendChild(left);
+  head.appendChild(right);
+
+  const body = el('div', 'msec__body');
+
+  wrap.appendChild(head);
+  wrap.appendChild(body);
+  return { wrap, body };
+}
+
+/* ---- Qty control helper ---- */
+function makeQtyControl(itemId) {
+  const wrap = el('div', 'qty');
+
+  const minus = el('button', 'qty__btn', '\u2212');
+  minus.setAttribute('type', 'button');
+  minus.addEventListener('click', () => decQty(itemId));
+
+  const val = el('span', 'qty__val', '0');
+  val.id = 'qv-' + itemId;
+
+  const plus = el('button', 'qty__btn', '+');
+  plus.setAttribute('type', 'button');
+  plus.addEventListener('click', () => incQty(itemId));
+
+  wrap.appendChild(minus);
+  wrap.appendChild(val);
+  wrap.appendChild(plus);
+  return wrap;
+}
+
+/* ---- MURS MODULAIRES ---- */
+function buildMursSection() {
+  const { wrap, body } = makeSection('murs', '01', 'Murs Plats / Modulaires');
+  wrap.classList.add('msec--open');
+
+  body.appendChild(el('p', 'sec-note',
+    'Rectangulaire \u00b7 Arrondie \u00b7 Arche plate \u00b7 Demi-lune \u00b7 Organique \u00b7 Avec étagères — même structure porteuse, même prix.'));
+  body.style.paddingTop = '10px';
+
+  /* Config panel */
+  const cfg = el('div', 'murs-cfg');
+  cfg.appendChild(el('p', 'murs-cfg__title', 'Configurer un panneau'));
+
+  const row = el('div', 'murs-cfg__row');
+
+  /* Width */
+  const fW = el('div', 'murs-cfg__field');
+  fW.appendChild(el('label', 'murs-cfg__label', 'Largeur'));
+  const selW = document.createElement('select');
+  selW.id = 'mW'; selW.className = 'murs-cfg__select';
+  [['60','L 60 cm'],['90','L 90 cm'],['120','L 120 cm'],['180','L 180 cm']].forEach(([v,t]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = t;
+    if (v === '120') o.selected = true;
+    selW.appendChild(o);
+  });
+  selW.addEventListener('change', mursPreview);
+  fW.appendChild(selW);
+
+  /* Height */
+  const fH = el('div', 'murs-cfg__field');
+  fH.appendChild(el('label', 'murs-cfg__label', 'Hauteur'));
+  const selH = document.createElement('select');
+  selH.id = 'mH'; selH.className = 'murs-cfg__select';
+  [['180','H 180'],['210','H 210'],['240','H 240']].forEach(([v,t]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = t;
+    if (v === '210') o.selected = true;
+    selH.appendChild(o);
+  });
+  selH.addEventListener('change', mursPreview);
+  fH.appendChild(selH);
+
+  /* Shelf toggle */
+  const fS = el('div', 'murs-cfg__field');
+  fS.appendChild(el('label', 'murs-cfg__label', 'Étagères'));
+  const shelfRow = el('div', 'shelf-btns');
+  const btnNon = el('button', 'shelf-btn shelf-btn--on', 'Sans');
+  btnNon.id = 'shelfNon'; btnNon.setAttribute('type','button');
+  btnNon.addEventListener('click', () => setShelf(false));
+  const btnOui = el('button', 'shelf-btn', 'Avec \u00e9tag\u00e8res');
+  btnOui.id = 'shelfOui'; btnOui.setAttribute('type','button');
+  btnOui.addEventListener('click', () => setShelf(true));
+  shelfRow.appendChild(btnNon); shelfRow.appendChild(btnOui);
+  fS.appendChild(shelfRow);
+
+  /* Qty */
+  const fQ = el('div', 'murs-cfg__field');
+  fQ.appendChild(el('label', 'murs-cfg__label', 'Qté'));
+  const inpQ = document.createElement('input');
+  inpQ.id = 'mQ'; inpQ.type = 'number'; inpQ.value = '1';
+  inpQ.min = '1'; inpQ.max = '30'; inpQ.className = 'murs-cfg__num';
+  inpQ.addEventListener('change', mursPreview);
+  fQ.appendChild(inpQ);
+
+  /* Preview */
+  const prev = el('div', 'murs-preview');
+  prev.id = 'mPrev';
+  prev.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;';
+  const prevPrice = el('span', null, '380\u202f\u20ac');
+  prevPrice.id = 'mPrevPrice';
+  prevPrice.style.cssText = 'font-family:var(--H);font-size:0.92rem;color:var(--cuivre);';
+  const prevUnits = el('span', null, '0,95\u202fu.');
+  prevUnits.id = 'mPrevUnits';
+  prevUnits.style.cssText = 'font-size:0.58rem;color:var(--cuivre);opacity:0.75;';
+  prev.appendChild(prevPrice);
+  prev.appendChild(prevUnits);
+
+  /* Add button */
+  const addBtn = el('button', 'btn-add-panel', '+ Ajouter');
+  addBtn.setAttribute('type','button');
+  addBtn.addEventListener('click', addMurPanel);
+
+  row.appendChild(fW); row.appendChild(fH); row.appendChild(fS);
+  row.appendChild(fQ); row.appendChild(prev); row.appendChild(addBtn);
+  cfg.appendChild(row);
+  body.appendChild(cfg);
+
+  const list = el('div', 'murs-list');
+  list.id = 'mursList';
+  body.appendChild(list);
+  body.appendChild(el('p', 'sec-note', 'MUR-P (sans \u00e9tag\u00e8res) \u2192 MUR-ET (avec \u00e9tag\u00e8res) \u00b7 1 panneau contreplaqué bouleau 18 mm \u00b7 Montage 20\u201330 min \u00b7 1\u202fU = 500\u202f\u20ac\u202fHT'));
+
+  return wrap;
+}
+
+/* ---- STANDARD SECTIONS ---- */
+function buildStdSection(sec) {
+  const { wrap, body } = makeSection(sec.id, sec.num, sec.title);
+
+  const tbl = document.createElement('table');
+  tbl.className = 'item-table';
+  tbl.style.marginTop = '10px';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  ['Module','Prix HT','Qté'].forEach((t, i) => {
+    const th = el('th', i===1?'th-c':i===2?'th-r':'', t);
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  tbl.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const item of sec.items) {
+    const tr = document.createElement('tr');
+
+    /* Name cell */
+    const tdN = document.createElement('td');
+    tdN.appendChild(el('div', 'td-iname', item.name));
+    if (item.desc) tdN.appendChild(el('div', 'td-idesc', item.desc));
+    tr.appendChild(tdN);
+
+    /* Price cell */
+    const tdP = el('td', 'td-price');
+    tdP.appendChild(el('span', 'p-base', fmt(item.price)));
+    if (item.range) tdP.appendChild(el('span', 'p-range', item.range));
+    if (item.units) tdP.appendChild(el('span', 'p-units', item.units));
+    tr.appendChild(tdP);
+
+    /* Qty cell */
+    const tdQ = el('td', 'td-qty');
+    tdQ.appendChild(makeQtyControl(item.id));
+    tr.appendChild(tdQ);
+
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  body.appendChild(tbl);
+
+  if (sec.note) body.appendChild(el('p', 'sec-note', sec.note));
+  if (sec.items.some(i => i.range)) {
+    body.appendChild(el('p', 'sec-note',
+      '* Prix médian affiché pour les fourchettes — à ajuster selon projet'));
+  }
+
+  return wrap;
+}
+
+/* ---- TENTES SCÉNOGRAPHIÉES ---- */
+function buildTentesSection() {
+  const { wrap, body } = makeSection('tentes', '10', 'Tentes Scénographiées');
+
+  body.appendChild(el('p', 'sec-note',
+    'Drapage dense exclusif (plafond + latéraux) \u00b7 Installation & démontage inclus \u00b7 Au-delà 6\u00d712 : devis spécifique'));
+  body.style.paddingTop = '10px';
+
+  body.appendChild(el('p', null,
+    'Structure — sélectionner un format')).style = 'font-size:0.6rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--gris-txt);margin:12px 0 6px;';
+
+  const bases = el('div', 'tent-bases');
+  for (const t of TENTES_BASE) {
+    const card = el('div', 'tent-card');
+    card.id = 'tc-' + t.id;
+    card.appendChild(el('div', 'tent-card__size', t.size));
+    card.appendChild(el('div', 'tent-card__price', fmt(t.price)));
+    card.addEventListener('click', () => selectTent(t.id));
+    bases.appendChild(card);
+  }
+  body.appendChild(bases);
+
+  const addonsWrap = el('div');
+  addonsWrap.style.marginTop = '16px';
+  const addonsTitle = el('p', null, 'Modules complémentaires cumulables');
+  addonsTitle.style = 'font-size:0.6rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--gris-txt);margin-bottom:10px;';
+  addonsWrap.appendChild(addonsTitle);
+
+  for (const grp of TENTES_ADDONS) {
+    addonsWrap.appendChild(el('span', 'tent-grp-label', grp.group));
+    for (const item of grp.items) {
+      const aRow = el('div', 'tent-addon-row');
+      aRow.appendChild(el('div', 'td-iname', item.name));
+      const right = el('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:14px;';
+      const price = el('span', 'p-base', fmt(item.price));
+      price.style.fontSize = '0.88rem';
+      right.appendChild(price);
+      right.appendChild(makeQtyControl(item.id));
+      aRow.appendChild(right);
+      addonsWrap.appendChild(aRow);
+    }
+  }
+  body.appendChild(addonsWrap);
+  return wrap;
+}
+
+/* ---- OPTIONS & FINITIONS ---- */
+function buildOptionsSection() {
+  const { wrap, body } = makeSection('options', 'OPT', 'Options & Finitions');
+
+  const tbl = document.createElement('table');
+  tbl.className = 'item-table';
+  tbl.style.marginTop = '10px';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  ['Option','Prix HT *','Qté'].forEach((t,i) => headRow.appendChild(el('th', i===1?'th-c':i===2?'th-r':'', t)));
+  thead.appendChild(headRow);
+  tbl.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const item of OPTIONS_ITEMS) {
+    const tr = document.createElement('tr');
+    const tdN = document.createElement('td');
+    tdN.appendChild(el('div', 'td-iname', item.name));
+    tdN.appendChild(el('div', 'td-idesc', item.desc));
+    const tdP = el('td', 'td-price');
+    tdP.appendChild(el('span', 'p-base', fmt(item.price)));
+    tdP.appendChild(el('span', 'p-range', item.range));
+    const tdQ = el('td', 'td-qty');
+    tdQ.appendChild(makeQtyControl(item.id));
+    tr.appendChild(tdN); tr.appendChild(tdP); tr.appendChild(tdQ);
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  body.appendChild(tbl);
+  body.appendChild(el('p', 'sec-note',
+    '* Prix médian affiché \u00b7 Cumulables \u00b7 Texture/Limewash : +10\u201320\u202f% sur devis (non simulable ici)'));
+
+  return wrap;
+}
+
+/* ---- DIRECTION ARTISTIQUE & CONCEPTION ---- */
+function buildDASection() {
+  const { wrap, body } = makeSection('da', 'DA', 'Direction Artistique & Conception');
+  body.style.paddingTop = '10px';
+  body.appendChild(el('p', 'sec-note',
+    'Inclus dans chaque projet BKYD : fabrication atelier \u00cele-de-France, livraison, installation et d\u00e9montage standards. Les prestations ci-dessous sont en suppl\u00e9ment selon le niveau d\u2019accompagnement souhait\u00e9.'));
+
+  const tbl = document.createElement('table');
+  tbl.className = 'item-table';
+  tbl.style.marginTop = '10px';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  ['Prestation', 'Prix HT', 'Qt\u00e9'].forEach((t, i) => headRow.appendChild(el('th', i===1?'th-c':i===2?'th-r':'', t)));
+  thead.appendChild(headRow);
+  tbl.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const item of DA_ITEMS) {
+    const tr = document.createElement('tr');
+    const tdN = document.createElement('td');
+    tdN.appendChild(el('div', 'td-iname', item.name));
+    if (item.desc) tdN.appendChild(el('div', 'td-idesc', item.desc));
+    tr.appendChild(tdN);
+    const tdP = el('td', 'td-price');
+    tdP.appendChild(el('span', 'p-base', fmt(item.price)));
+    tr.appendChild(tdP);
+    const tdQ = el('td', 'td-qty');
+    tdQ.appendChild(makeQtyControl(item.id));
+    tr.appendChild(tdQ);
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  body.appendChild(tbl);
+  return wrap;
+}
+
+/* ---- LOGISTIQUE & SUPPLÉMENTS ---- */
+function buildLogistiqueSection() {
+  const { wrap, body } = makeSection('logistique', 'LOG', 'Logistique & Suppl\u00e9ments');
+  body.style.paddingTop = '12px';
+  body.appendChild(el('p', 'sec-note',
+    'Livraison, installation et d\u00e9montage inclus en \u00cele-de-France (0\u201350 km). Les suppl\u00e9ments ci-dessous sont calcul\u00e9s automatiquement.'));
+
+  function makeLogRow(nameText, descText) {
+    const row = el('div', 'log-row');
+    const lbl = el('div', 'log-label');
+    lbl.appendChild(el('div', 'td-iname', nameText));
+    if (descText) lbl.appendChild(el('div', 'td-idesc', descText));
+    row.appendChild(lbl);
+    const inp = el('div', 'log-input');
+    row.appendChild(inp);
+    return { row, inp };
+  }
+
+  /* Véhicule */
+  const { row: vRow, inp: vInp } = makeLogRow(
+    'Type de v\u00e9hicule',
+    'S\u00e9lectionner selon le volume de la sc\u00e9nographie'
+  );
+  const vehSel = document.createElement('select');
+  vehSel.id = 'lg-veh'; vehSel.className = 'log-select';
+  for (const opt of LOGISTIQUE_VEHICULES) {
+    const o = document.createElement('option');
+    o.value = opt.value;
+    o.textContent = opt.label;
+    if (opt.value === (state.logistique.vehicule || 'standard')) o.selected = true;
+    vehSel.appendChild(o);
+  }
+  vehSel.addEventListener('change', function() {
+    state.logistique.vehicule = vehSel.value;
+    updateBadge('logistique'); renderRecap();
+  });
+  vInp.appendChild(vehSel);
+  body.appendChild(vRow);
+
+  /* Transport */
+  const { row: tRow, inp: tInp } = makeLogRow(
+    'Transport au-del\u00e0 de 50 km',
+    '2,5\u202f\u20ac/km A/R \u00b7 Ex\u00a0: 80 km = 150\u202f\u20ac suppl.'
+  );
+  const kmInp = document.createElement('input');
+  kmInp.id = 'lg-km'; kmInp.type = 'number'; kmInp.value = '0';
+  kmInp.min = '0'; kmInp.max = '500'; kmInp.className = 'log-num';
+  const kmPrev = el('span', 'log-preview'); kmPrev.id = 'lg-km-prev';
+  kmInp.addEventListener('input', function() {
+    const km = Math.max(0, parseInt(kmInp.value) || 0);
+    state.logistique.transportKm = km;
+    const extra = Math.max(0, km - 50);
+    kmPrev.textContent = extra > 0 ? fmt(extra * 5) : '';
+    updateBadge('logistique'); renderRecap(); updateLogTotal();
+  });
+  tInp.appendChild(kmInp);
+  tInp.appendChild(el('span', 'log-unit', 'km'));
+  tInp.appendChild(kmPrev);
+  body.appendChild(tRow);
+
+  /* Installation complexe */
+  const { row: iRow, inp: iInp } = makeLogRow(
+    'Installation complexe',
+    '+100\u202f\u20ac/h \u00b7 Au-del\u00e0 des 3\u202fh standards incluses'
+  );
+  const instInp = document.createElement('input');
+  instInp.id = 'lg-inst'; instInp.type = 'number'; instInp.value = '0';
+  instInp.min = '0'; instInp.max = '20'; instInp.className = 'log-num';
+  const instPrev = el('span', 'log-preview'); instPrev.id = 'lg-inst-prev';
+  instInp.addEventListener('input', function() {
+    const h = Math.max(0, parseInt(instInp.value) || 0);
+    state.logistique.installHours = h;
+    instPrev.textContent = h > 0 ? fmt(h * 100) : '';
+    updateBadge('logistique'); renderRecap(); updateLogTotal();
+  });
+  iInp.appendChild(instInp);
+  iInp.appendChild(el('span', 'log-unit', 'h'));
+  iInp.appendChild(instPrev);
+  body.appendChild(iRow);
+
+  /* Démontage différé */
+  const { row: dRow, inp: dInp } = makeLogRow(
+    'D\u00e9montage diff\u00e9r\u00e9',
+    '+200\u202f\u20ac/jour \u00b7 J+2 et au-del\u00e0'
+  );
+  const demInp = document.createElement('input');
+  demInp.id = 'lg-dem'; demInp.type = 'number'; demInp.value = '0';
+  demInp.min = '0'; demInp.max = '30'; demInp.className = 'log-num';
+  const demPrev = el('span', 'log-preview'); demPrev.id = 'lg-dem-prev';
+  demInp.addEventListener('input', function() {
+    const j = Math.max(0, parseInt(demInp.value) || 0);
+    state.logistique.demontageJours = j;
+    demPrev.textContent = j > 0 ? fmt(j * 200) : '';
+    updateBadge('logistique'); renderRecap(); updateLogTotal();
+  });
+  dInp.appendChild(demInp);
+  dInp.appendChild(el('span', 'log-unit', 'j'));
+  dInp.appendChild(demPrev);
+  body.appendChild(dRow);
+
+  /* Horaires atypiques */
+  const { row: hRow, inp: hInp } = makeLogRow(
+    'Horaires atypiques',
+    'Nuit \u00b7 F\u00e9ri\u00e9 \u00b7 Contrainte forte'
+  );
+  const horSel = document.createElement('select');
+  horSel.id = 'lg-hor'; horSel.className = 'log-select';
+  for (const opt of LOGISTIQUE_HORAIRES) {
+    const o = document.createElement('option');
+    o.value = String(opt.value);
+    o.textContent = opt.label;
+    horSel.appendChild(o);
+  }
+  horSel.addEventListener('change', function() {
+    state.logistique.horaires = parseInt(horSel.value) || 0;
+    updateBadge('logistique'); renderRecap(); updateLogTotal();
+  });
+  hInp.appendChild(horSel);
+  body.appendChild(hRow);
+
+  /* Total logistique row */
+  const totRow = el('div', 'log-total-row');
+  totRow.id = 'lg-total-row';
+  totRow.style.display = 'none';
+  totRow.appendChild(el('span', 'log-total-label', 'Suppl\u00e9ment logistique'));
+  const totVal = el('span', 'log-total-val'); totVal.id = 'lg-total-val';
+  totRow.appendChild(totVal);
+  body.appendChild(totRow);
+
+  return wrap;
+}
+
+function updateLogTotal() {
+  const row = document.getElementById('lg-total-row');
+  const val = document.getElementById('lg-total-val');
+  if (!row || !val) return;
+  const lt = logistiqueTotal();
+  val.textContent = lt > 0 ? fmt(lt) : '';
+  row.style.display = lt > 0 ? 'flex' : 'none';
+}
+
+/* ============================================================
+   MURS INTERACTIONS
+   ============================================================ */
+function mursPreview() {
+  const w = parseInt(document.getElementById('mW').value);
+  const h = parseInt(document.getElementById('mH').value);
+  const q = Math.max(1, parseInt(document.getElementById('mQ').value) || 1);
+  const entry = MURS_PRICES[w][h];
+  const price = mursShelf ? entry.s : entry.b;
+  const units = mursShelf ? entry.us : entry.ub;
+  document.getElementById('mPrevPrice').textContent = fmt(price * q);
+  document.getElementById('mPrevUnits').textContent = (Math.round(units * q * 100) / 100).toFixed(2).replace('.', ',') + '\u202fu.';
+}
+
+function setShelf(val) {
+  mursShelf = val;
+  document.getElementById('shelfNon').classList.toggle('shelf-btn--on', !val);
+  document.getElementById('shelfOui').classList.toggle('shelf-btn--on', val);
+  mursPreview();
+}
+
+function addMurPanel() {
+  const w   = parseInt(document.getElementById('mW').value);
+  const h   = parseInt(document.getElementById('mH').value);
+  const qty = Math.max(1, parseInt(document.getElementById('mQ').value) || 1);
+  const entry = MURS_PRICES[w][h];
+  const price = mursShelf ? entry.s : entry.b;
+  const units = mursShelf ? entry.us : entry.ub;
+  state.mursPanels.push({ id: 'mur_' + Date.now(), width: w, height: h, shelf: mursShelf, qty, price, units });
+  refreshMursList();
+  updateBadge('murs');
+  renderRecap();
+}
+
+function removeMurPanel(panelId) {
+  state.mursPanels = state.mursPanels.filter(p => p.id !== panelId);
+  refreshMursList();
+  updateBadge('murs');
+  renderRecap();
+}
+
+function refreshMursList() {
+  const list = document.getElementById('mursList');
+  list.textContent = '';
+  for (const p of state.mursPanels) {
+    const label  = 'L' + p.width + '\u00d7H' + p.height + (p.shelf ? ' + étagères' : '');
+    const unitsTotal = p.units ? ' \u00b7 ' + (Math.round(p.units * p.qty * 100) / 100).toFixed(2).replace('.', ',') + '\u202fu.' : '';
+    const detail = p.qty + ' panneau' + (p.qty > 1 ? 'x' : '') + ' \u00b7 ' + fmt(p.price) + ' / u.' + unitsTotal;
+
+    const row = el('div', 'mur-row');
+    const info = el('div', 'mur-row__info');
+    info.appendChild(el('div', 'mur-row__name', label));
+    info.appendChild(el('div', 'mur-row__detail', detail));
+    const priceSpan = el('div', 'mur-row__price', fmt(p.price * p.qty));
+    const delBtn = el('button', 'mur-row__del', '\u00d7');
+    delBtn.setAttribute('type','button');
+    delBtn.title = 'Supprimer';
+    delBtn.addEventListener('click', () => removeMurPanel(p.id));
+
+    row.appendChild(info); row.appendChild(priceSpan); row.appendChild(delBtn);
+    list.appendChild(row);
+  }
+}
+
+/* ============================================================
+   QTY CONTROLS
+   ============================================================ */
+function incQty(id) {
+  state.qty[id] = (state.qty[id] || 0) + 1;
+  refreshQtyEl(id);
+  renderRecap();
+}
+
+function decQty(id) {
+  const cur = state.qty[id] || 0;
+  if (cur <= 0) return;
+  state.qty[id] = cur - 1;
+  refreshQtyEl(id);
+  renderRecap();
+}
+
+function refreshQtyEl(id) {
+  const el2 = document.getElementById('qv-' + id);
+  if (!el2) return;
+  const v = state.qty[id] || 0;
+  el2.textContent = v;
+  el2.classList.toggle('qty__val--on', v > 0);
+
+  const item = getItem(id);
+  if (item && item.section) updateBadge(item.section.id);
+  if (TENTES_ADDONS.some(g => g.items.some(i => i.id === id))) updateBadge('tentes');
+  if (OPTIONS_ITEMS.some(i => i.id === id)) updateBadge('options');
+}
+
+/* ============================================================
+   TENTES
+   ============================================================ */
+function selectTent(id) {
+  state.selectedTent = (state.selectedTent === id) ? null : id;
+  for (const t of TENTES_BASE) {
+    const card = document.getElementById('tc-' + t.id);
+    if (card) card.classList.toggle('tent-card--sel', state.selectedTent === t.id);
+  }
+  updateBadge('tentes');
+  renderRecap();
+}
+
+/* ============================================================
+   BADGE COUNTS
+   ============================================================ */
+function updateBadge(secId) {
+  const badge = document.getElementById('count-' + secId);
+  if (!badge) return;
+  let count = 0;
+  if (secId === 'murs') {
+    count = state.mursPanels.reduce((a, p) => a + p.qty, 0);
+  } else if (secId === 'tentes') {
+    count = state.selectedTent ? 1 : 0;
+    count += TENTES_ADDONS.reduce((a,g) => a + g.items.reduce((b,i) => b+(state.qty[i.id]||0),0),0);
+  } else if (secId === 'options') {
+    count = OPTIONS_ITEMS.reduce((a,i) => a+(state.qty[i.id]||0),0);
+  } else if (secId === 'da') {
+    count = DA_ITEMS.reduce((a,i) => a+(state.qty[i.id]||0),0);
+  } else if (secId === 'logistique') {
+    const hasVeh = (state.logistique.vehicule || 'standard') !== 'standard';
+    count = (logistiqueTotal() > 0 || hasVeh) ? 1 : 0;
+  } else {
+    const sec = SECTIONS.find(s => s.id === secId);
+    if (sec) count = sec.items.reduce((a,i) => a+(state.qty[i.id]||0),0);
+  }
+  badge.textContent = count;
+  badge.style.display = count > 0 ? 'inline' : 'none';
+}
+
+/* ============================================================
+   SECTION TOGGLE
+   ============================================================ */
+function toggleSec(id) {
+  const wrap = document.getElementById(id);
+  if (!wrap) return;
+  wrap.classList.toggle('msec--open');
+  const chev = wrap.querySelector('.msec__chevron');
+  if (chev) chev.textContent = wrap.classList.contains('msec--open') ? '\u25b2' : '\u25bc';
+}
+
+/* ============================================================
+   RECAP RENDER
+   ============================================================ */
+function renderRecap() {
+  const list = document.getElementById('recapList');
+  list.textContent = '';
+
+  const sections = [];
+
+  /* Murs */
+  if (state.mursPanels.length > 0) {
+    sections.push({
+      label: 'Murs Modulaires',
+      lines: state.mursPanels.map(p => ({
+        name:  'L' + p.width + '\u00d7H' + p.height + (p.shelf ? ' + étagères' : ''),
+        qty:   p.qty,
+        price: p.price * p.qty,
+        delId: 'MURS_' + p.id,
+      }))
+    });
+  }
+
+  /* Standard sections */
+  for (const sec of SECTIONS) {
+    const lines = sec.items
+      .filter(item => (state.qty[item.id] || 0) > 0)
+      .map(item => ({
+        name:  item.name,
+        qty:   state.qty[item.id],
+        price: item.price * state.qty[item.id],
+        delId: item.id,
+      }));
+    if (lines.length) sections.push({ label: sec.title, lines });
+  }
+
+  /* Tentes */
+  const tentLines = [];
+  if (state.selectedTent) {
+    const tent = TENTES_BASE.find(t => t.id === state.selectedTent);
+    if (tent) tentLines.push({ name: 'Tente ' + tent.size, qty: 1, price: tent.price, delId: 'TENT_' + tent.id });
+  }
+  for (const grp of TENTES_ADDONS) {
+    for (const item of grp.items) {
+      const qty = state.qty[item.id] || 0;
+      if (qty > 0) tentLines.push({ name: item.name, qty, price: item.price * qty, delId: item.id });
+    }
+  }
+  if (tentLines.length) sections.push({ label: 'Tentes Scénographiées', lines: tentLines });
+
+  /* Options */
+  const optLines = OPTIONS_ITEMS
+    .filter(item => (state.qty[item.id] || 0) > 0)
+    .map(item => ({ name: item.name, qty: state.qty[item.id], price: item.price * state.qty[item.id], delId: item.id }));
+  if (optLines.length) sections.push({ label: 'Options & Finitions', lines: optLines });
+
+  /* Direction Artistique */
+  const daLines = DA_ITEMS
+    .filter(item => (state.qty[item.id] || 0) > 0)
+    .map(item => ({ name: item.name, qty: state.qty[item.id], price: item.price * state.qty[item.id], delId: item.id }));
+  if (daLines.length) sections.push({ label: 'Direction Artistique', lines: daLines });
+
+  /* Logistique */
+  const lgTotal = logistiqueTotal();
+  if (lgTotal > 0) {
+    const lgLines = [];
+    const lg = state.logistique;
+    const extraKm = Math.max(0, (lg.transportKm || 0) - 50);
+    if (extraKm > 0) lgLines.push({ name: 'Transport (' + lg.transportKm + '\u202fkm)', qty: 1, price: extraKm * 4 });
+    if ((lg.installHours || 0) > 0) lgLines.push({ name: 'Installation complexe', qty: lg.installHours, price: lg.installHours * 100 });
+    if ((lg.demontageJours || 0) > 0) lgLines.push({ name: 'D\u00e9montage diff\u00e9r\u00e9', qty: lg.demontageJours, price: lg.demontageJours * 150 });
+    if ((lg.horaires || 0) > 0) lgLines.push({ name: 'Horaires atypiques', qty: 1, price: lg.horaires });
+    if (lgLines.length) sections.push({ label: 'Logistique & Suppl\u00e9ments', lines: lgLines });
+  }
+
+  /* Empty state */
+  if (sections.length === 0) {
+    list.appendChild(el('p', 'recap__empty', 'Sélectionnez des modules pour composer le devis.'));
+    document.getElementById('recapTotals').style.display = 'none';
+    return;
+  }
+
+  /* Build sections */
+  for (const sec of sections) {
+    const secDiv = el('div', 'recap__sec');
+    secDiv.appendChild(el('div', 'recap__sec-label', sec.label));
+
+    for (const line of sec.lines) {
+      const lineDiv = el('div', 'recap__line');
+
+      const info = el('div', 'recap__line-info');
+      info.appendChild(el('div', 'recap__line-name', line.name));
+      if (line.qty > 1) info.appendChild(el('div', 'recap__line-qty', '\u00d7 ' + line.qty));
+
+      const priceEl = el('span', 'recap__line-price', fmt(line.price));
+
+      lineDiv.appendChild(info);
+      lineDiv.appendChild(priceEl);
+      if (line.delId !== undefined) {
+        const del = el('button', 'recap__line-del', '\u00d7');
+        del.setAttribute('type', 'button');
+        del.title = 'Supprimer';
+        const delId = line.delId; // capture for closure
+        del.addEventListener('click', () => removeLine(delId));
+        lineDiv.appendChild(del);
+      }
+      secDiv.appendChild(lineDiv);
+    }
+    list.appendChild(secDiv);
+  }
+
+  /* Totals */
+  const ht = totalHT();
+  const tva = Math.round(ht * 0.2);
+  document.getElementById('valHT').textContent  = fmt(ht);
+  document.getElementById('valTVA').textContent = fmt(tva);
+  document.getElementById('valTTC').textContent = fmt(ht + tva);
+  document.getElementById('recapTotals').style.display = 'block';
+}
+
+function removeLine(delId) {
+  if (delId.startsWith('MURS_')) {
+    const pid = delId.slice(5);
+    state.mursPanels = state.mursPanels.filter(p => p.id !== pid);
+    refreshMursList();
+    updateBadge('murs');
+  } else if (delId.startsWith('TENT_')) {
+    state.selectedTent = null;
+    for (const t of TENTES_BASE) {
+      const card = document.getElementById('tc-' + t.id);
+      if (card) card.classList.remove('tent-card--sel');
+    }
+    updateBadge('tentes');
+  } else {
+    state.qty[delId] = 0;
+    const qEl = document.getElementById('qv-' + delId);
+    if (qEl) { qEl.textContent = '0'; qEl.classList.remove('qty__val--on'); }
+    const item = getItem(delId);
+    if (item && item.section) updateBadge(item.section.id);
+    if (TENTES_ADDONS.some(g => g.items.some(i => i.id === delId))) updateBadge('tentes');
+    if (OPTIONS_ITEMS.some(i => i.id === delId)) updateBadge('options');
+  }
+  renderRecap();
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+function resetAll() {
+  if (!confirm('Réinitialiser le devis ? Tous les modules sélectionnés seront effacés.')) return;
+  state = { mursPanels: [], qty: {}, selectedTent: null, logistique: { vehicule: 'standard', transportKm: 0, installHours: 0, demontageJours: 0, horaires: 0 } };
+  renderModules();
+  renderRecap();
+  document.getElementById('f-client').value = '';
+  document.getElementById('f-date').value   = '';
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', function() {
+  renderModules();
+  mursPreview();
+  renderRecap();
+  document.getElementById('btnPrint').addEventListener('click', function() { window.print(); });
+  document.getElementById('btnReset').addEventListener('click', resetAll);
+});
+</script>
+
+</body>
+</html>
